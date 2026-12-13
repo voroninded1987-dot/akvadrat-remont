@@ -401,7 +401,7 @@ function initQuiz() {
     questions: [
       { t: '01. Какой у вас объект в Калининграде или области?', img: true, opts: [
         { img: 'img/bf390facf896-20261022_001247_upload_5d382b7d.webp', l: 'Новостройка (серый ключ)' },
-        { img: 'img/54e3e74cc40b-20261022_001247_upload_d7978951.webp', l: 'Квартира во вторичке', reject: true },
+        { img: 'img/54e3e74cc40b-20261022_001247_upload_d7978951.webp', l: 'Квартира во вторичке' },
         { img: 'img/db182d87aa5d-20261022_001247_upload_457f4cb5.webp', l: 'Частный дом или коттедж' },
         { img: 'img/188aa63637f4-20261022_001248_upload_4514af26.webp', l: 'Жду сдачи дома' }
       ] },
