@@ -11,8 +11,8 @@ var CFG = {
   telegram: 'https://t.me/GAkvadrat',
   whatsapp: 'https://wa.me/79527938718',
   max: 'https://web.max.ru/533399856',
-  /* Куда отправлять заявки (Bitrix24 / CRM / Telegram-бот). Пока пусто — только переброс на «Спасибо». */
-  leadWebhook: '',
+  /* Куда отправлять заявки: PHP-приёмник на api.akvadrat-remont.ru → группа MAX «заявки тест». */
+  leadWebhook: 'https://api.akvadrat-remont.ru/lead.php',
   thanksUrl: 'spasibo.html'
 };
 
