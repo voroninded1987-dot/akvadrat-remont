@@ -249,6 +249,7 @@ document.addEventListener('keydown', function (e) {
 
 function formMarkup() {
   return '' +
+    '<input name="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none">' +
     '<label class="of__l">Как к вам обращаться (необязательно)</label>' +
     '<input class="of__field of__field--s" name="name" type="text" autocomplete="name" placeholder="Имя">' +
     '<label class="of__l">Телефон</label>' +
@@ -364,6 +365,7 @@ document.addEventListener('submit', function (e) {
 function collectLead(form) {
   var name = form.querySelector('[name="name"]');
   var phone = form.querySelector('[name="phone"]');
+  var hp = form.querySelector('[name="hp"]');
   var ch = form.querySelector('[name="ch"]:checked');
   var extra = window.AK_LEAD_EXTRA && typeof window.AK_LEAD_EXTRA === 'object' ? window.AK_LEAD_EXTRA : {};
   var lead = {
@@ -371,6 +373,7 @@ function collectLead(form) {
     page: window.location.href,
     name: name ? name.value.trim() : '',
     phone: phone ? phone.value.trim() : '',
+    hp: hp ? hp.value.trim() : '',
     channel: ch ? ch.value : '',
     createdAt: new Date().toISOString()
   };
@@ -419,21 +422,20 @@ function initQuiz() {
     question: 'Уточните, какой у вас примерный бюджет на ремонт?',
     info: 'От чего зависит цена?',
     options: [
-      { l: 'До 15 000 ₽ / м²', low: true },
-      { l: '15–20 000 ₽ / м²', low: true },
+      { l: 'До 20 000 ₽ / м²', low: true },
       { l: '20–25 000 ₽ / м²' },
       { l: '25–30 000 ₽ / м²' },
       { l: 'От 30 000 ₽ / м²' },
       { l: 'Не знаю' }
     ],
     categories: [
-      { k: '15–20 000 ₽ / м²', d: 'чистовой ремонт без излишеств: ровно, аккуратно, практично. Подойдёт, если важно привести квартиру в порядок и уложиться в бюджет' },
-      { k: '20–25 000 ₽ / м²', d: 'качественный ремонт с продуманной логикой: хорошие материалы, удобная планировка, аккуратные примыкания и детали, которые реально ощущаются в жизни' },
-      { k: '25–30 000 ₽ / м²', d: 'как у дизайнеров: современные решения, скрытые элементы, визуальная целостность' },
-      { k: 'от 30 000 ₽ / м²', d: 'интерьер с характером: нестандартные решения, сложные узлы, дорогие материалы и тот самый вау-эффект' }
+      { k: '20–25 000 ₽ / м²', d: 'чистовой ремонт без излишеств: ровно, аккуратно, практично. Подойдёт, если важно привести квартиру в порядок и уложиться в бюджет' },
+      { k: '25–30 000 ₽ / м²', d: 'качественный ремонт с продуманной логикой: хорошие материалы, удобная планировка, аккуратные примыкания и детали, которые реально ощущаются в жизни' },
+      { k: '30–40 000 ₽ / м²', d: 'как у дизайнеров: современные решения, скрытые элементы, визуальная целостность' },
+      { k: 'от 40 000 ₽ / м²', d: 'интерьер с характером: нестандартные решения, сложные узлы, дорогие материалы и тот самый вау-эффект' }
     ],
-    lowTeaserTitle: 'Извините, за такие деньги нормальный ремонт мы не&nbsp;сделаем',
-    lowTeaserText: 'За такие деньги невозможно сделать ремонт, за который не&nbsp;стыдно 👇',
+    lowTeaserTitle: 'Извините, ремонт до 20&nbsp;000&nbsp;₽ за м² мы не&nbsp;делаем',
+    lowTeaserText: 'Такой бюджет не&nbsp;позволяет сделать ремонт, за&nbsp;который не&nbsp;стыдно 👇',
     lowWhyTitle: 'Мы не делаем ремонт дешевле 20&nbsp;000&nbsp;₽ за м², потому что:',
     lowWhyText:
       '<p><b>Причина №1. Есть минимальный уровень, ниже которого ремонт не работает</b></p>' +
