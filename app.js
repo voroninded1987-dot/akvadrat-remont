@@ -247,11 +247,11 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') closeModal();
 });
 
-function formMarkup() {
+function formMarkup(quiz) {
   return '' +
     '<input name="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none">' +
-    '<label class="of__l">Как к вам обращаться (необязательно)</label>' +
-    '<input class="of__field of__field--s" name="name" type="text" autocomplete="name" placeholder="Имя">' +
+    (quiz ? '' : '<label class="of__l">Как к вам обращаться (необязательно)</label>' +
+    '<input class="of__field of__field--s" name="name" type="text" autocomplete="name" placeholder="Имя">') +
     '<label class="of__l">Телефон</label>' +
     '<input class="of__field" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__">' +
     '<p class="of__l">Выберите способ связи:</p>' +
@@ -262,7 +262,7 @@ function formMarkup() {
     '</div>' +
     '<div class="sg-err" aria-live="polite"></div>' +
     '<button class="sg-btn of__btn" type="submit">Отправить</button>' +
-    '<label class="sg-consent"><input type="checkbox" name="consent" checked><span>Я принимаю условия обработки персональных данных согласно <a href="privacy.html">политике конфиденциальности</a></span></label>';
+    '<label class="sg-consent"><input type="checkbox" name="consent" checked><span>Я принимаю условия обработки персональных данных согласно <a href="privacy.html' + esc(window.location.search) + '">политике конфиденциальности</a></span></label>';
 }
 
 function renderOffer(cfg, product) {
@@ -323,6 +323,7 @@ document.addEventListener('submit', function (e) {
   if (!form.classList || (!form.classList.contains('of__form') && !form.classList.contains('lf__form'))) return;
   e.preventDefault();
 
+  if (form.dataset.sending === 'yes') return;
   var phone = form.querySelector('[name="phone"]');
   var consent = form.querySelector('[name="consent"]');
   var err = form.querySelector('.sg-err');
@@ -348,18 +349,31 @@ document.addEventListener('submit', function (e) {
   // Собираем заявку, при наличии вебхука отправляем её в CRM/группу,
   // и только после этого переводим пользователя на страницу «Спасибо».
   var lead = collectLead(form);
-  var go = function () { window.location.href = CFG.thanksUrl; };
-  if (CFG.leadWebhook) {
-    var timer = setTimeout(go, 2500);
-    fetch(CFG.leadWebhook, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(lead),
-      keepalive: true
-    }).then(function () { clearTimeout(timer); go(); }, function () { clearTimeout(timer); go(); });
-  } else {
-    setTimeout(go, 900);
-  }
+  form.dataset.sending = 'yes';
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, 20000);
+  fetch(CFG.leadWebhook, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(lead),
+    signal: controller.signal,
+    keepalive: true
+  }).then(async function (response) {
+    if (!response.ok || response.redirected) throw new Error('HTTP');
+    var body = (await response.text()).trim();
+    if (response.status !== 204 && !/^ok$/i.test(body)) {
+      var result = JSON.parse(body);
+      if (!result || result.error || result.delivered === false || result.ok === false || result.success === false ||
+          !(result.ok === true || result.success === true || result.status === 'ok' || result.status === 'success')) {
+        throw new Error('Lead not confirmed');
+      }
+    }
+    window.location.assign(CFG.thanksUrl + window.location.search);
+  }).catch(function () {
+    delete form.dataset.sending;
+    if (btn) { btn.innerHTML = btn.dataset.orig; btn.disabled = false; }
+    if (err) err.textContent = 'Не удалось подтвердить отправку. Проверьте соединение или свяжитесь с нами по телефону +7 (952) 793-87-18.';
+  }).finally(function () { clearTimeout(timer); });
 });
 
 function collectLead(form) {
@@ -367,7 +381,7 @@ function collectLead(form) {
   var phone = form.querySelector('[name="phone"]');
   var hp = form.querySelector('[name="hp"]');
   var ch = form.querySelector('[name="ch"]:checked');
-  var extra = window.AK_LEAD_EXTRA && typeof window.AK_LEAD_EXTRA === 'object' ? window.AK_LEAD_EXTRA : {};
+  var extra = form.classList.contains("qz__form") && window.AK_LEAD_EXTRA && typeof window.AK_LEAD_EXTRA === 'object' ? window.AK_LEAD_EXTRA : {};
   var lead = {
     source: document.title,
     page: window.location.href,
@@ -400,10 +414,10 @@ function initQuiz() {
   var QUIZ = {
     questions: [
       { t: '01. Какой у вас объект в Калининграде или области?', img: true, opts: [
-        { img: 'img/bf390facf896-20261022_001247_upload_5d382b7d.webp', l: 'Новостройка (серый ключ)' },
+        { img: 'assets/img/tild3738-6366-4764-b034-656465333532__B18C8269C55716B95487.jpg', l: 'Новостройка (серый ключ)' },
         { img: 'img/54e3e74cc40b-20261022_001247_upload_d7978951.webp', l: 'Квартира во вторичке' },
-        { img: 'img/db182d87aa5d-20261022_001247_upload_457f4cb5.webp', l: 'Частный дом или коттедж' },
-        { img: 'img/188aa63637f4-20261022_001248_upload_4514af26.webp', l: 'Жду сдачи дома' }
+        { img: 'assets/img/tild3866-6361-4664-a634-383039333662__1909dc91e018b618a619.jpg', l: 'Частный дом или коттедж' },
+        { img: 'assets/img/tild6233-6332-4133-a262-623361646461__9e0f87af5f14df4a4ee8.jpg', l: 'Жду сдачи дома' }
       ] },
       { t: '02. Какая площадь квартиры?', img: false, opts: [
         { l: 'До 40 м²' }, { l: '40–70 м²' }, { l: '70–120 м²' }, { l: '120 м² и больше' }
@@ -643,7 +657,7 @@ function initQuiz() {
       '<div class="qz__fin">' +
         '<p class="qz__ft">Готовим точный расчёт стоимости</p>' +
         '<p class="qz__gift-tag">+ дизайн-проект в подарок</p>' +
-        '<form class="qz__form of__form" novalidate>' + formMarkup() + '</form>' +
+        '<form class="qz__form of__form" novalidate>' + formMarkup(true) + '</form>' +
       '</div>';
     var btn = card.querySelector('button[type="submit"]');
     if (btn) btn.innerHTML = 'Получить смету и дизайн-проект в подарок';
@@ -792,3 +806,5 @@ function initAnchors() {
     if (a) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   });
 }
+
+if (location.search) document.querySelectorAll('a[href="privacy.html"]').forEach(function(a){ a.search=location.search; });
