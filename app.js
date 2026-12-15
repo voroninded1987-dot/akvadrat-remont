@@ -49,8 +49,8 @@ document.addEventListener('DOMContentLoaded', function () {
   initCaseGalleries();
   initTabs();
   initFormatCards();
-  initExitPopup();
   initAnchors();
+  try { initExitPopup(); } catch (_) { /* storage disabled */ }
 });
 
 /* ---------- Мобильное меню ---------- */
@@ -251,9 +251,9 @@ function formMarkup(quiz) {
   return '' +
     '<input name="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none">' +
     (quiz ? '' : '<label class="of__l">Как к вам обращаться (необязательно)</label>' +
-    '<input class="of__field of__field--s" name="name" type="text" autocomplete="name" placeholder="Имя">') +
+    '<input class="of__field of__field--s" aria-label="Имя" name="name" type="text" autocomplete="name" placeholder="Имя">') +
     '<label class="of__l">Телефон</label>' +
-    '<input class="of__field" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__">' +
+    '<input class="of__field" aria-label="Телефон" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__">' +
     '<p class="of__l">Выберите способ связи:</p>' +
     '<div class="sg-chips of__ch" role="radiogroup">' +
       '<label class="is-ph"><input type="radio" name="ch" value="Телефон" checked><span>Телефон</span></label>' +
@@ -309,7 +309,7 @@ document.addEventListener('click', function (e) {
   }
   if (key === 'messenger') {
     var link = messengerLinkFor(opener);
-    if (link) { window.open(link, '_blank'); if (window.toggleMessengerChooser && !document.getElementById('sg-mch').hidden) window.toggleMessengerChooser(); }
+    if (link) { window.open(link, '_blank', 'noopener'); if (window.toggleMessengerChooser && !document.getElementById('sg-mch').hidden) window.toggleMessengerChooser(); }
     else window.toggleMessengerChooser();
     return;
   }
@@ -414,10 +414,10 @@ function initQuiz() {
   var QUIZ = {
     questions: [
       { t: '01. Какой у вас объект в Калининграде или области?', img: true, opts: [
-        { img: 'assets/img/tild3738-6366-4764-b034-656465333532__B18C8269C55716B95487.jpg', l: 'Новостройка (серый ключ)' },
+        { img: 'assets/img/quiz-3738.webp', l: 'Новостройка (серый ключ)' },
         { img: 'img/54e3e74cc40b-20261022_001247_upload_d7978951.webp', l: 'Квартира во вторичке' },
-        { img: 'assets/img/tild3866-6361-4664-a634-383039333662__1909dc91e018b618a619.jpg', l: 'Частный дом или коттедж' },
-        { img: 'assets/img/tild6233-6332-4133-a262-623361646461__9e0f87af5f14df4a4ee8.jpg', l: 'Жду сдачи дома' }
+        { img: 'assets/img/quiz-3866.webp', l: 'Частный дом или коттедж' },
+        { img: 'assets/img/quiz-6233.webp', l: 'Жду сдачи дома' }
       ] },
       { t: '02. Какая площадь квартиры?', img: false, opts: [
         { l: 'До 40 м²' }, { l: '40–70 м²' }, { l: '70–120 м²' }, { l: '120 м² и больше' }
@@ -533,7 +533,7 @@ function initQuiz() {
         });
         var nb = card.querySelector('.qz__next');
         if (nb) nb.disabled = false;
-        setTimeout(function () { goNext(4); }, 180);
+        setTimeout(function () { if (b.isConnected) goNext(4); }, 180);
       });
     });
     card.querySelector('.qz__info').addEventListener('click', function () {
@@ -591,19 +591,19 @@ function initQuiz() {
     card.querySelector('.qz__why-btn').addEventListener('click', renderCategories);
   }
 
-  function renderQuestion(i) {
+  function renderQuestion(i, initial) {
     state.busy = false;
     var q = QUIZ.questions[i];
     if (q.budget) { renderBudget(); return; }
     var pct = Math.round(i / QUIZ.questions.length * 100);
     var opts = q.opts.map(function (o, k) {
       var sel = state.answers[i] === k;
-      var img = o.img ? '<img src="' + o.img + '" alt="" width="300" height="200" loading="lazy">' : '';
+      var img = o.img ? '<img src="' + o.img + '" alt="" width="300" height="200" loading="eager" decoding="async">' : '';
       return '<button type="button" class="qz__opt' + (sel ? ' is-on' : '') + '" data-k="' + k + '" role="radio" aria-checked="' + (sel ? 'true' : 'false') + '">' +
         img + '<i></i><span>' + esc(o.l) + '</span></button>';
     }).join('');
     var nextLabel = i === LAST ? 'Получить расчёт' : 'Следующий вопрос';
-    card.innerHTML =
+    if (!initial || card.querySelectorAll('.qz__opt').length !== q.opts.length) card.innerHTML =
       '<div class="qz__top"><span class="qz__badge">Рассчитать стоимость ремонта БЕСПЛАТНО</span><span>Вопрос ' + (i + 1) + ' из ' + QUIZ.questions.length + ' · готово ' + pct + ' %</span></div>' +
       '<div class="qz__bar"><i style="width:' + pct + '%"></i></div>' +
       '<p class="qz__q" tabindex="-1">' + esc(q.t) + '</p>' +
@@ -629,7 +629,7 @@ function initQuiz() {
         var nb = card.querySelector('.qz__next');
         if (nb) nb.disabled = false;
         // Выбор ответа сразу перелистывает вопрос, кнопка «Следующий вопрос» тоже работает.
-        setTimeout(function () { goNext(i); }, 180);
+        setTimeout(function () { if (b.isConnected) goNext(i); }, 180);
       });
     });
     card.querySelector('.qz__back').addEventListener('click', function () {
@@ -663,7 +663,7 @@ function initQuiz() {
     if (btn) btn.innerHTML = 'Получить смету и дизайн-проект в подарок';
   }
 
-  renderQuestion(0);
+  renderQuestion(0, true);
 }
 
 /* ---------- Галереи кейсов (свайп + стрелки + точки) ---------- */
